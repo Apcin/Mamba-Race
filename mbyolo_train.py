@@ -9,6 +9,17 @@ def resolve_path(path):
     return path if os.path.isabs(path) else os.path.join(ROOT, path)
 
 
+def fem_config_path(config_path):
+    path = resolve_path(config_path)
+    base, ext = os.path.splitext(path)
+    if base.lower().endswith('-fem'):
+        return path
+    fem_path = f"{base}-FEM{ext}"
+    if not os.path.exists(fem_path):
+        raise FileNotFoundError(f"FEM model config not found: {fem_path}")
+    return fem_path
+
+
 def parse_opt():
     parser = argparse.ArgumentParser()
     parser.add_argument('--data', type=str, default='prepare_data/competition25_all.yaml', help='dataset.yaml path')
@@ -21,6 +32,7 @@ def parse_opt():
     parser.add_argument('--epochs', type=int, default=300)
     parser.add_argument('--optimizer', default='SGD', help='SGD, Adam, AdamW')
     parser.add_argument('--amp', action='store_true', help='open amp')
+    parser.add_argument('--fem', action='store_true', help='use FEM-enhanced model config when available')
     parser.add_argument('--project', default='./output_dir/competition25', help='save to project/name')
     parser.add_argument('--name', default='mambayolo', help='save to project/name')
     parser.add_argument('--half', action='store_true', help='use FP16 half-precision inference')
@@ -69,7 +81,7 @@ if __name__ == '__main__':
         if value is not None:
             args[key] = value
 
-    model_conf = resolve_path(opt.config)
+    model_conf = fem_config_path(opt.config) if opt.fem else resolve_path(opt.config)
 
     if task == "train":
         YOLO(model_conf).train(**args)
